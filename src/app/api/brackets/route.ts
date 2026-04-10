@@ -1,0 +1,93 @@
+/**
+ * GET  /api/brackets?sport=축구&level=중학교 — 대진표 목록 (ALL)
+ * POST /api/brackets                         — 대진표 생성 (MANAGER)
+ */
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { getBrackets, appendBracket, appendMatches } from "@/lib/google/sheets";
+import { generateTournament } from "@/lib/bracket/tournament";
+import { generateLeague } from "@/lib/bracket/league";
+import { generateLink } from "@/lib/bracket/link";
+import type { ApiResponse, Bracket, BracketType, SchoolLevel, Match } from "@/types";
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const sport = searchParams.get("sport") ?? undefined;
+  const level = (searchParams.get("level") ?? undefined) as SchoolLevel | undefined;
+
+  if (!sport) {
+    return NextResponse.json<ApiResponse<never>>(
+      { ok: false, message: "sport 파라미터가 필요합니다." },
+      { status: 400 }
+    );
+  }
+
+  const brackets = await getBrackets(sport, level);
+  return NextResponse.json<ApiResponse<Bracket[]>>({ ok: true, data: brackets });
+}
+
+export async function POST(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session || session.user.role !== "MANAGER") {
+    return NextResponse.json<ApiResponse<never>>(
+      { ok: false, message: "권한이 없습니다." },
+      { status: 403 }
+    );
+  }
+
+  const body = await request.json() as {
+    sport: string;
+    schoolLevel: SchoolLevel;
+    bracketType: BracketType;
+    teams: string[];
+    groupCount?: number;
+  };
+
+  const { sport, schoolLevel, bracketType, teams, groupCount } = body;
+  if (!sport || !schoolLevel || !bracketType || !teams?.length) {
+    return NextResponse.json<ApiResponse<never>>(
+      { ok: false, message: "sport, schoolLevel, bracketType, teams 필드가 필요합니다." },
+      { status: 400 }
+    );
+  }
+
+  let bracketData;
+  if (bracketType === "tournament") {
+    bracketData = generateTournament(teams);
+  } else if (bracketType === "league") {
+    bracketData = generateLeague(teams);
+  } else {
+    bracketData = generateLink(teams, groupCount ?? 2);
+  }
+
+  const bracketId = await appendBracket({ sport, schoolLevel, bracketType, bracketData });
+
+  // 경기결과 시트에 초기 매치 레코드 삽입
+  const matches: Match[] = [];
+  if (bracketType === "tournament") {
+    const td = bracketData as ReturnType<typeof generateTournament>;
+    for (const round of td.rounds) {
+      for (const m of round.matches) {
+        matches.push({
+          matchId: m.matchId,
+          bracketId,
+          round: round.round,
+          teamA: m.teamA ?? "",
+          teamB: m.teamB ?? "",
+          scoreA: null,
+          scoreB: null,
+          winner: null,
+          status: m.status,
+          recordedAt: null,
+        });
+      }
+    }
+  }
+  if (matches.length) await appendMatches(matches);
+
+  return NextResponse.json<ApiResponse<{ bracketId: string }>>(
+    { ok: true, data: { bracketId } },
+    { status: 201 }
+  );
+}

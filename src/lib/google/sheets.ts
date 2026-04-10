@@ -1,0 +1,384 @@
+/**
+ * E-2: Google Sheets API 래퍼 (SheetsClient)
+ * 서비스 계정 자격증명으로 인증. 각 시트별 CRUD 헬퍼 제공.
+ */
+import { google } from "googleapis";
+import type {
+  Application,
+  Bracket,
+  Match,
+  Notice,
+  BracketData,
+  SchoolLevel,
+} from "@/types";
+
+// ===================================================
+// 인증
+// ===================================================
+function getAuth() {
+  return new google.auth.GoogleAuth({
+    credentials: {
+      client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+      private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+    },
+    scopes: [
+      "https://www.googleapis.com/auth/spreadsheets",
+      "https://www.googleapis.com/auth/drive.file",
+    ],
+  });
+}
+
+function getSheetsClient() {
+  return google.sheets({ version: "v4", auth: getAuth() });
+}
+
+const SPREADSHEET_ID = process.env.SPREADSHEET_ID!;
+
+// ===================================================
+// 시트명 상수
+// ===================================================
+const SHEET = {
+  APPLICATIONS: "참가신청",
+  BRACKETS: "대진표",
+  RESULTS: "경기결과",
+  NOTICES: "공지",
+  ROLES: "역할",           // 이메일 → MANAGER 역할 목록
+} as const;
+
+// ===================================================
+// 유틸리티
+// ===================================================
+function toBool(val: string): boolean {
+  return val?.toUpperCase() === "TRUE";
+}
+
+// ===================================================
+// [참가신청] 시트
+// ===================================================
+export async function getApplications(): Promise<Application[]> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.APPLICATIONS}!A2:J`,
+  });
+  const rows = res.data.values ?? [];
+  return rows.map((r) => ({
+    submissionId: r[0],
+    submittedAt: r[1],
+    schoolLevel: r[2] as SchoolLevel,
+    schoolName: r[3],
+    sport: r[4],
+    teacherName: r[5],
+    teacherEmail: r[6],
+    teamCount: Number(r[7]),
+    applicationDocUrl: r[8] ?? "",
+    docConfirmed: toBool(r[9]),
+  }));
+}
+
+export async function appendApplication(app: Omit<Application, "submissionId" | "docConfirmed">): Promise<string> {
+  const sheets = getSheetsClient();
+  const submissionId = `FORM_${Date.now()}`;
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.APPLICATIONS}!A:J`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: {
+      values: [[
+        submissionId,
+        app.submittedAt,
+        app.schoolLevel,
+        app.schoolName,
+        app.sport,
+        app.teacherName,
+        app.teacherEmail,
+        app.teamCount,
+        app.applicationDocUrl,
+        "FALSE",
+      ]],
+    },
+  });
+  return submissionId;
+}
+
+export async function confirmApplication(submissionId: string): Promise<void> {
+  const sheets = getSheetsClient();
+  // submission_id로 행 번호 탐색
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.APPLICATIONS}!A:A`,
+  });
+  const rows = res.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === submissionId);
+  if (rowIndex < 0) throw new Error(`신청 ID를 찾을 수 없습니다: ${submissionId}`);
+
+  const targetRow = rowIndex + 1; // 1-based (헤더 포함)
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.APPLICATIONS}!J${targetRow}`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [["TRUE"]] },
+  });
+}
+
+// ===================================================
+// [대진표] 시트
+// ===================================================
+export async function getBrackets(sport?: string, schoolLevel?: SchoolLevel): Promise<Bracket[]> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!A2:G`,
+  });
+  const rows = res.data.values ?? [];
+  const brackets: Bracket[] = rows.map((r) => ({
+    bracketId: r[0],
+    sport: r[1],
+    schoolLevel: r[2] as SchoolLevel,
+    bracketType: r[3] as Bracket["bracketType"],
+    bracketData: JSON.parse(r[4] ?? "{}") as BracketData,
+    createdAt: r[5],
+    imageUrl: r[6] ?? null,
+  }));
+
+  return brackets.filter((b) => {
+    if (sport && b.sport !== sport) return false;
+    if (schoolLevel && b.schoolLevel !== schoolLevel) return false;
+    return true;
+  });
+}
+
+export async function getBracketById(bracketId: string): Promise<Bracket | null> {
+  const all = await getBrackets();
+  return all.find((b) => b.bracketId === bracketId) ?? null;
+}
+
+export async function appendBracket(bracket: Omit<Bracket, "bracketId" | "createdAt" | "imageUrl">): Promise<string> {
+  const sheets = getSheetsClient();
+  const bracketId = `BKT_${Date.now()}`;
+  const createdAt = new Date().toISOString();
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!A:G`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: {
+      values: [[
+        bracketId,
+        bracket.sport,
+        bracket.schoolLevel,
+        bracket.bracketType,
+        JSON.stringify(bracket.bracketData),
+        createdAt,
+        "",
+      ]],
+    },
+  });
+  return bracketId;
+}
+
+export async function updateBracketImageUrl(bracketId: string, imageUrl: string): Promise<void> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!A:A`,
+  });
+  const rows = res.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === bracketId);
+  if (rowIndex < 0) throw new Error(`대진표 ID를 찾을 수 없습니다: ${bracketId}`);
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!G${rowIndex + 1}`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[imageUrl]] },
+  });
+}
+
+// ===================================================
+// [경기결과] 시트
+// ===================================================
+export async function getMatchesByBracket(bracketId: string): Promise<Match[]> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.RESULTS}!A2:J`,
+  });
+  const rows = res.data.values ?? [];
+  return rows
+    .filter((r) => r[1] === bracketId)
+    .map((r) => ({
+      matchId: r[0],
+      bracketId: r[1],
+      round: Number(r[2]),
+      teamA: r[3],
+      teamB: r[4],
+      scoreA: r[5] !== "" ? Number(r[5]) : null,
+      scoreB: r[6] !== "" ? Number(r[6]) : null,
+      winner: r[7] ?? null,
+      status: r[8] as Match["status"],
+      recordedAt: r[9] ?? null,
+    }));
+}
+
+export async function appendMatches(matches: Match[]): Promise<void> {
+  const sheets = getSheetsClient();
+  const rows = matches.map((m) => [
+    m.matchId,
+    m.bracketId,
+    m.round,
+    m.teamA,
+    m.teamB,
+    m.scoreA ?? "",
+    m.scoreB ?? "",
+    m.winner ?? "",
+    m.status,
+    m.recordedAt ?? "",
+  ]);
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.RESULTS}!A:J`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: rows },
+  });
+}
+
+export async function updateMatchResult(
+  matchId: string,
+  scoreA: number,
+  scoreB: number,
+  winner: string
+): Promise<void> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.RESULTS}!A:A`,
+  });
+  const rows = res.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === matchId);
+  if (rowIndex < 0) throw new Error(`경기 ID를 찾을 수 없습니다: ${matchId}`);
+
+  const targetRow = rowIndex + 1;
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.RESULTS}!F${targetRow}:J${targetRow}`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: {
+      values: [[scoreA, scoreB, winner, "completed", new Date().toISOString()]],
+    },
+  });
+}
+
+// ===================================================
+// [공지] 시트
+// ===================================================
+export async function getNotices(sport: string): Promise<Notice[]> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.NOTICES}!A2:F`,
+  });
+  const rows = res.data.values ?? [];
+  return rows
+    .filter((r) => r[1] === sport)
+    .map((r) => ({
+      noticeId: r[0],
+      sport: r[1],
+      title: r[2],
+      content: r[3],
+      author: r[4],
+      createdAt: r[5],
+    }));
+}
+
+export async function appendNotice(notice: Omit<Notice, "noticeId" | "createdAt">): Promise<string> {
+  const sheets = getSheetsClient();
+  const noticeId = `NTC_${Date.now()}`;
+  const createdAt = new Date().toISOString();
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.NOTICES}!A:F`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: {
+      values: [[noticeId, notice.sport, notice.title, notice.content, notice.author, createdAt]],
+    },
+  });
+  return noticeId;
+}
+
+export async function updateNotice(
+  noticeId: string,
+  patch: { title?: string; content?: string }
+): Promise<void> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.NOTICES}!A2:F`,
+  });
+  const rows = res.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === noticeId);
+  if (rowIndex < 0) throw new Error(`공지 ID를 찾을 수 없습니다: ${noticeId}`);
+
+  const targetRow = rowIndex + 2; // 헤더(1) + findIndex 0-based
+  const current = rows[rowIndex];
+  const newTitle = patch.title ?? current[2];
+  const newContent = patch.content ?? current[3];
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.NOTICES}!C${targetRow}:D${targetRow}`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[newTitle, newContent]] },
+  });
+}
+
+export async function deleteNotice(noticeId: string): Promise<void> {
+  const sheets = getSheetsClient();
+  // batchUpdate deleteDimension으로 실제 행 삭제
+  const metaRes = await sheets.spreadsheets.get({
+    spreadsheetId: SPREADSHEET_ID,
+    ranges: [`${SHEET.NOTICES}!A:A`],
+    fields: "sheets(properties(sheetId,title))",
+  });
+  const sheetId = metaRes.data.sheets?.[0]?.properties?.sheetId ?? 0;
+
+  const idRes = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.NOTICES}!A:A`,
+  });
+  const rows = idRes.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === noticeId);
+  if (rowIndex < 0) throw new Error(`공지 ID를 찾을 수 없습니다: ${noticeId}`);
+
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: SPREADSHEET_ID,
+    requestBody: {
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId,
+              dimension: "ROWS",
+              startIndex: rowIndex,   // 0-based (헤더 포함)
+              endIndex: rowIndex + 1,
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+
+// ===================================================
+// [역할] 시트 — MANAGER 이메일 목록 조회
+// ===================================================
+export async function getManagerEmails(): Promise<string[]> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.ROLES}!A2:B`,
+  });
+  const rows = res.data.values ?? [];
+  return rows
+    .filter((r) => r[1]?.toUpperCase() === "MANAGER")
+    .map((r) => r[0]);
+}
