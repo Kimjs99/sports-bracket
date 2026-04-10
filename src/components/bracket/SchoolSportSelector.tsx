@@ -39,7 +39,7 @@ export function SchoolSportSelector({ onSelect }: SchoolSportSelectorProps) {
       <div>
         <label className="block text-xs font-medium text-gray-500 mb-1.5">학교급</label>
         <div className="flex gap-2">
-          {(["중학교", "고등학교"] as SchoolLevel[]).map((l) => (
+          {(["초등학교", "중학교", "고등학교"] as SchoolLevel[]).map((l) => (
             <button
               key={l}
               onClick={() => { setLevel(l); setSelectedSchool(null); }}

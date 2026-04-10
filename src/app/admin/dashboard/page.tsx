@@ -57,7 +57,7 @@ export default function AdminDashboardPage() {
       <div className="bg-white border border-gray-200 rounded-xl p-5">
         <h3 className="font-semibold text-gray-800 mb-3">학교급별 현황</h3>
         <div className="flex gap-8">
-          {(["중학교", "고등학교"] as const).map((level) => {
+          {(["초등학교", "중학교", "고등학교"] as const).map((level) => {
             const cnt = applications.filter((a) => a.schoolLevel === level).length;
             return (
               <div key={level}>

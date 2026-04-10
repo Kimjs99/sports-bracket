@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.2.1] - 2026-04-10
+
+### 🐛 Bug Fixes
+
+- API 라우트 — Sheets 미연결 환경에서 빈 배열 fallback 반환 (`brackets`, `notices`, `schools`) (48282df)
+- E2E auth 테스트 — NextAuth 미설정 시 `/api/auth/error` 리다이렉트도 허용 (48282df)
+- E2E forms-sync 테스트 — `FORMS_SYNC_SECRET` 미설정 시 400 검증 테스트 skip 처리 (48282df)
+
+### ✅ Tests
+
+- E2E 전체 결과: 20 passed, 1 skipped (env-conditional), 0 failed (48282df)
+
+---
+
 ## [v0.2.0] - 2026-04-10
 
 ### ✨ Features

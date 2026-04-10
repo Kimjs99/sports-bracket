@@ -35,7 +35,7 @@ export default function TeacherSportPage({ params }: Props) {
       <h2 className="text-xl font-bold text-gray-900">{sport} 대진표</h2>
 
       {/* 학교급별 대진표 */}
-      {(["중학교", "고등학교"] as SchoolLevel[]).map((level) => {
+      {(["초등학교", "중학교", "고등학교"] as SchoolLevel[]).map((level) => {
         const levelBrackets = brackets.filter((b) => b.schoolLevel === level);
         if (levelBrackets.length === 0) return null;
         return (

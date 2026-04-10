@@ -6,7 +6,7 @@ export type UserRole = "ADMIN" | "MANAGER" | "TEACHER";
 // ===================================================
 // 학교 / 종목
 // ===================================================
-export type SchoolLevel = "중학교" | "고등학교";
+export type SchoolLevel = "초등학교" | "중학교" | "고등학교";
 
 export interface School {
   name: string;

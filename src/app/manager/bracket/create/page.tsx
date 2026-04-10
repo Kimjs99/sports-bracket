@@ -62,7 +62,7 @@ export default function BracketCreatePage() {
       <div>
         <label className="block text-xs font-medium text-gray-500 mb-2">학교급</label>
         <div className="flex gap-2">
-          {(["중학교", "고등학교"] as SchoolLevel[]).map((l) => (
+          {(["초등학교", "중학교", "고등학교"] as SchoolLevel[]).map((l) => (
             <button key={l} onClick={() => setLevel(l)}
               className={`flex-1 py-2 rounded-lg border text-sm font-medium transition-colors ${level === l ? "bg-blue-600 border-blue-600 text-white" : "border-gray-300 text-gray-700 hover:bg-gray-50"}`}>
               {l}
