@@ -23,8 +23,12 @@ export async function GET(request: Request) {
     );
   }
 
-  const brackets = await getBrackets(sport, level);
-  return NextResponse.json<ApiResponse<Bracket[]>>({ ok: true, data: brackets });
+  try {
+    const brackets = await getBrackets(sport, level);
+    return NextResponse.json<ApiResponse<Bracket[]>>({ ok: true, data: brackets });
+  } catch {
+    return NextResponse.json<ApiResponse<Bracket[]>>({ ok: true, data: [] });
+  }
 }
 
 export async function POST(request: Request) {

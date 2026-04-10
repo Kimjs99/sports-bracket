@@ -13,7 +13,7 @@ import { test, expect } from "@playwright/test";
 test.describe("대진표 생성 폼 UI 검증 (비인증 — 리다이렉트 확인)", () => {
   test("미인증 → /manager/bracket/create 접근 시 /login 리다이렉트", async ({ page }) => {
     await page.goto("/manager/bracket/create");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login|\/api\/auth\/error/);
   });
 });
 

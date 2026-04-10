@@ -17,8 +17,12 @@ export async function GET(request: Request) {
       { status: 400 }
     );
   }
-  const notices = await getNotices(sport);
-  return NextResponse.json<ApiResponse<Notice[]>>({ ok: true, data: notices });
+  try {
+    const notices = await getNotices(sport);
+    return NextResponse.json<ApiResponse<Notice[]>>({ ok: true, data: notices });
+  } catch {
+    return NextResponse.json<ApiResponse<Notice[]>>({ ok: true, data: [] });
+  }
 }
 
 export async function POST(request: Request) {

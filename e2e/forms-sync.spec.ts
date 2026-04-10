@@ -37,9 +37,13 @@ test.describe("Forms 동기화 엔드포인트 보안", () => {
     expect(json.ok).toBe(false);
   });
 
-  test("필수 필드 누락 요청 → 400 반환 (시크릿 정상)", async ({ request }) => {
-    // 실환경에서는 FORMS_SYNC_SECRET 환경변수 값으로 교체 필요
-    const secret = process.env.FORMS_SYNC_SECRET ?? "dev-secret";
+  test("필수 필드 누락 요청 → 400 반환 (시크릿 정상, FORMS_SYNC_SECRET 설정 시)", async ({ request }) => {
+    const secret = process.env.FORMS_SYNC_SECRET;
+    if (!secret) {
+      // 로컬 개발 환경에서 FORMS_SYNC_SECRET 미설정 시 스킵
+      test.skip();
+      return;
+    }
     const res = await request.post("/api/sync/forms", {
       headers: { "X-Sync-Secret": secret },
       data: { sport: "축구" }, // 필수 필드 누락

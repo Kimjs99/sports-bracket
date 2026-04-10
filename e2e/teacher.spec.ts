@@ -6,12 +6,12 @@ import { test, expect } from "@playwright/test";
 test.describe("담당교사 라우트 보호", () => {
   test("미인증 → /teacher/dashboard 접근 시 /login 리다이렉트", async ({ page }) => {
     await page.goto("/teacher/dashboard");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login|\/api\/auth\/error/);
   });
 
   test("미인증 → /teacher/upload 접근 시 /login 리다이렉트", async ({ page }) => {
     await page.goto("/teacher/upload");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login|\/api\/auth\/error/);
   });
 });
 

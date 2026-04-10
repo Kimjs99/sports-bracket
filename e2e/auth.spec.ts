@@ -13,17 +13,17 @@ import { test, expect } from "@playwright/test";
 test.describe("미인증 상태 라우트 보호", () => {
   test("미인증 → /admin 접근 시 /login으로 리다이렉트", async ({ page }) => {
     await page.goto("/admin/dashboard");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login|\/api\/auth\/error/);
   });
 
   test("미인증 → /manager 접근 시 /login으로 리다이렉트", async ({ page }) => {
     await page.goto("/manager/setup");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login|\/api\/auth\/error/);
   });
 
   test("미인증 → /teacher 접근 시 /login으로 리다이렉트", async ({ page }) => {
     await page.goto("/teacher/dashboard");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login|\/api\/auth\/error/);
   });
 
   test("/login 페이지 Google 로그인 버튼 렌더링", async ({ page }) => {

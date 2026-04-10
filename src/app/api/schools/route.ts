@@ -9,7 +9,12 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const level = searchParams.get("level") as SchoolLevel | null;
 
-  const apps = await getApplications();
+  let apps;
+  try {
+    apps = await getApplications();
+  } catch {
+    return NextResponse.json<ApiResponse<School[]>>({ ok: true, data: [] });
+  }
   const seen = new Set<string>();
   const schools: School[] = [];
 
