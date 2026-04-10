@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.2.0] - 2026-04-10
+
+### ✨ Features
+
+- Sprint 0~4 전체 구현 커밋 — 인증·데이터 레이어·대진표 엔진·UI·이미지 내보내기·공지·Forms 동기화 통합 (59c2447)
+
+### ✅ Tests
+
+- Playwright E2E 4개 spec, 16개 시나리오 — 인증·API 계약·Forms 보안·반응형 검증 (59c2447)
+
+### 📝 Documentation
+
+- `CHANGELOG.md` 최초 생성 — v0.1.0 Sprint 0~4 구현 이력 기록 (59c2447)
+- `CLAUDE.md` 생성 — 개발 명령어·아키텍처·데이터 레이어 규칙·E2E 테스트 구조 문서화 (59c2447)
+- `.env.local.example` 생성 — 환경변수 8종 및 `DRIVE_SHARE_DOMAIN` 설명 포함 (59c2447)
+
+### 🔧 Chores
+
+- `package.json` — `@playwright/test` devDependency 추가, `test:e2e` / `test:e2e:ui` 스크립트 등록 (59c2447)
+- `tsconfig.json` — `e2e/`, `playwright.config.ts` 메인 빌드 제외 (59c2447)
+- `playwright.config.ts` — chromium + Pixel 5 mobile 2개 프로젝트 설정 (59c2447)
+- `scripts/apps-script-sync.js` — Google Forms → `/api/sync/forms` 웹훅 트리거 코드 (59c2447)
+
+### 🔐 Security
+
+- `src/lib/google/drive.ts` — `DRIVE_SHARE_DOMAIN` env 기반 도메인 제한 공유 (`grantReadPermission` 헬퍼) (59c2447)
+
+---
+
 ## [v0.1.0] - 2026-04-10
 
 ### ✨ Features

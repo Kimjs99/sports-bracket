@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## 저장소
+
+- **GitHub:** https://github.com/Kimjs99/sports-bracket
+- **기본 브랜치:** `master`
+- **gh CLI (Windows):** PATH에 미등록 시 전체 경로 사용 — `"/c/Program Files/GitHub CLI/gh.exe"`
+
 ## 개발 명령어
 
 ```bash
@@ -79,3 +85,12 @@ Google Apps Script가 `X-Sync-Secret` 헤더와 함께 호출합니다. NextAuth
 ## E2E 테스트 구조
 
 `e2e/` 디렉터리는 메인 `tsconfig.json`에서 제외되어 있으며 `e2e/tsconfig.json`으로 독립 관리합니다. 실제 Google OAuth가 필요한 인증 시나리오는 `npx playwright codegen`으로 세션을 `e2e/.auth/*.json`에 저장한 뒤 `storageState`를 주입해 실행합니다.
+
+## Google Forms 연동
+
+`scripts/apps-script-sync.js`를 Google Apps Script 편집기에 붙여넣고 다음을 교체합니다:
+- `FIELD_MAP` — 실제 Forms 질문 ID
+- `SYNC_URL` — 배포된 `/api/sync/forms` URL
+- `SYNC_SECRET` — `FORMS_SYNC_SECRET` 환경변수와 동일한 값
+
+트리거: 폼 제출 시 `onFormSubmit` 실행으로 설정.
