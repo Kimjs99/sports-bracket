@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.3.0] - 2026-04-11
+
+### ✨ Features
+
+- `SchoolLevel` 타입에 `"초등학교"` 추가 — 초·중·고 3단계 완성 (`src/types/index.ts`) (0f4b54d)
+- `admin/dashboard`, `manager/bracket/create`, `teacher/[sport]`, `SchoolSportSelector` 등 4개 컴포넌트 학교급 배열 일괄 업데이트 (0f4b54d)
+
+### 📝 Documentation
+
+- `.env.local.example` — 누락된 `SPREADSHEET_ID` 항목 추가 (0f4b54d)
+- `CLAUDE.md` — 환경변수 전체 목록 표 작성, `SchoolLevel` 타입 명시, `SPORTS` 하드코딩 불일치 경고, E2E 실행 명령어 보완 (0f4b54d)
+
+### 🔧 Chores
+
+- `package-lock.json` — `@playwright/test` 1.59.1 lockfile 추가 (0f4b54d)
+
+---
+
 ## [v0.2.1] - 2026-04-10
 
 ### 🐛 Bug Fixes

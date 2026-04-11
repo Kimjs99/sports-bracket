@@ -176,6 +176,25 @@ export async function appendBracket(bracket: Omit<Bracket, "bracketId" | "create
   return bracketId;
 }
 
+/** 대진표 bracketData JSON 컬럼(E열) 업데이트 */
+export async function updateBracketData(bracketId: string, bracketData: BracketData): Promise<void> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!A:A`,
+  });
+  const rows = res.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === bracketId);
+  if (rowIndex < 0) throw new Error(`대진표 ID를 찾을 수 없습니다: ${bracketId}`);
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!E${rowIndex + 1}`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[JSON.stringify(bracketData)]] },
+  });
+}
+
 export async function updateBracketImageUrl(bracketId: string, imageUrl: string): Promise<void> {
   const sheets = getSheetsClient();
   const res = await sheets.spreadsheets.values.get({

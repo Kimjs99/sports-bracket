@@ -1,8 +1,8 @@
 /**
  * PATCH /api/brackets/[id]/result — 경기 결과 입력 (MANAGER)
  * 1. [경기결과] 시트 업데이트
- * 2. 토너먼트: 다음 라운드 슬롯 자동 업데이트
- * 3. 리그/링크전: 순위 재계산
+ * 2. bracketData 갱신 (토너먼트: 다음 라운드 슬롯 / 리그·링크: 순위 재계산)
+ * 3. 갱신된 bracketData를 [대진표] 시트에 저장 → GET 시 최신 상태 반환
  */
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -11,6 +11,7 @@ import {
   getBracketById,
   getMatchesByBracket,
   updateMatchResult,
+  updateBracketData,
 } from "@/lib/google/sheets";
 import { updateTournamentResult, computeStandings } from "@/lib/bracket";
 import type { ApiResponse, TournamentData, LeagueData, LinkData } from "@/types";
@@ -45,47 +46,59 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     );
   }
 
-  // 승자 결정 (동점 처리: 관리자가 별도 입력 — 현재는 scoreA 기준)
-  const winner = scoreA > scoreB
-    ? findTeamInBracket(bracket.bracketData, matchId, "A")
-    : scoreB > scoreA
-    ? findTeamInBracket(bracket.bracketData, matchId, "B")
-    : "";
+  // 승자 결정 (동점: 관리자가 연장전·승부차기 결과를 입력해야 하므로 winner="" 허용)
+  const winner =
+    scoreA > scoreB
+      ? findTeam(bracket.bracketData, matchId, "A")
+      : scoreB > scoreA
+      ? findTeam(bracket.bracketData, matchId, "B")
+      : "";
 
+  // 1. [경기결과] 시트에 점수·승자 저장
   await updateMatchResult(matchId, scoreA, scoreB, winner);
 
-  // 브래킷 데이터 업데이트
+  // 2. bracketData 갱신
   if (bracket.bracketType === "tournament") {
-    const updated = updateTournamentResult(bracket.bracketData as TournamentData, {
-      matchId,
-      winner,
-    });
-    bracket.bracketData = updated;
+    bracket.bracketData = updateTournamentResult(
+      bracket.bracketData as TournamentData,
+      { matchId, winner }
+    );
   }
 
-  // 리그 순위 재계산
   if (bracket.bracketType === "league" || bracket.bracketType === "link") {
     const allMatches = await getMatchesByBracket(params.id);
     const data = bracket.bracketData as LeagueData | LinkData;
 
     if (data.type === "league") {
+      // schedule의 해당 경기 상태 업데이트
+      for (const round of data.schedule) {
+        const m = round.find((x) => x.matchId === matchId);
+        if (m) { m.status = "completed"; break; }
+      }
       data.standings = computeStandings(data.teams, allMatches);
-    } else if (data.type === "link") {
+    }
+
+    if (data.type === "link") {
       for (const group of data.groups) {
-        const groupMatchIds = new Set(
-          group.schedule.flat().map((m) => m.matchId)
-        );
+        for (const round of group.schedule) {
+          const m = round.find((x) => x.matchId === matchId);
+          if (m) { m.status = "completed"; }
+        }
+        const groupMatchIds = new Set(group.schedule.flat().map((m) => m.matchId));
         const groupMatches = allMatches.filter((m) => groupMatchIds.has(m.matchId));
         group.standings = computeStandings(group.teams, groupMatches);
       }
     }
   }
 
+  // 3. 갱신된 bracketData를 [대진표] 시트에 저장 ← 핵심 수정
+  await updateBracketData(params.id, bracket.bracketData);
+
   return NextResponse.json<ApiResponse<{ ok: true }>>({ ok: true, data: { ok: true } });
 }
 
-/** 대진 구조에서 matchId로 특정 팀(A/B)을 찾아 반환 */
-function findTeamInBracket(
+/** 대진 구조에서 matchId에 해당하는 팀(A 또는 B)을 반환 */
+function findTeam(
   data: TournamentData | LeagueData | LinkData,
   matchId: string,
   side: "A" | "B"

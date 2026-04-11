@@ -9,6 +9,7 @@ import { getBrackets, appendBracket, appendMatches } from "@/lib/google/sheets";
 import { generateTournament } from "@/lib/bracket/tournament";
 import { generateLeague } from "@/lib/bracket/league";
 import { generateLink } from "@/lib/bracket/link";
+// ReturnType 참조용 — 실제 함수는 위에서 import됨
 import type { ApiResponse, Bracket, BracketType, SchoolLevel, Match } from "@/types";
 
 export async function GET(request: Request) {
@@ -67,8 +68,9 @@ export async function POST(request: Request) {
 
   const bracketId = await appendBracket({ sport, schoolLevel, bracketType, bracketData });
 
-  // 경기결과 시트에 초기 매치 레코드 삽입
+  // 경기결과 시트에 초기 매치 레코드 삽입 (전 종류)
   const matches: Match[] = [];
+
   if (bracketType === "tournament") {
     const td = bracketData as ReturnType<typeof generateTournament>;
     for (const round of td.rounds) {
@@ -88,6 +90,49 @@ export async function POST(request: Request) {
       }
     }
   }
+
+  if (bracketType === "league") {
+    const ld = bracketData as ReturnType<typeof generateLeague>;
+    for (let r = 0; r < ld.schedule.length; r++) {
+      for (const m of ld.schedule[r]) {
+        matches.push({
+          matchId: m.matchId,
+          bracketId,
+          round: r + 1,
+          teamA: m.teamA,
+          teamB: m.teamB,
+          scoreA: null,
+          scoreB: null,
+          winner: null,
+          status: "pending",
+          recordedAt: null,
+        });
+      }
+    }
+  }
+
+  if (bracketType === "link") {
+    const lk = bracketData as ReturnType<typeof generateLink>;
+    for (const group of lk.groups) {
+      for (let r = 0; r < group.schedule.length; r++) {
+        for (const m of group.schedule[r]) {
+          matches.push({
+            matchId: m.matchId,
+            bracketId,
+            round: r + 1,
+            teamA: m.teamA,
+            teamB: m.teamB,
+            scoreA: null,
+            scoreB: null,
+            winner: null,
+            status: "pending",
+            recordedAt: null,
+          });
+        }
+      }
+    }
+  }
+
   if (matches.length) await appendMatches(matches);
 
   return NextResponse.json<ApiResponse<{ bracketId: string }>>(

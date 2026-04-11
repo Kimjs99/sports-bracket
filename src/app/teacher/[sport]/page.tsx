@@ -1,6 +1,6 @@
 "use client";
 
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import type { Bracket, ApiResponse, TournamentData, LeagueData, LinkData, SchoolLevel } from "@/types";
 import { BracketViewer } from "@/components/bracket/BracketViewer";
 import { LeagueTable } from "@/components/bracket/LeagueTable";
@@ -14,8 +14,9 @@ interface Props { params: { sport: string } }
 
 export default function TeacherSportPage({ params }: Props) {
   const sport = decodeURIComponent(params.sport);
-  const { data: bData } = useSWR<ApiResponse<Bracket[]>>(
-    `/api/brackets?sport=${encodeURIComponent(sport)}`, fetcher, { refreshInterval: 60_000 }
+  const bracketKey = `/api/brackets?sport=${encodeURIComponent(sport)}`;
+  const { data: bData, isValidating } = useSWR<ApiResponse<Bracket[]>>(
+    bracketKey, fetcher, { refreshInterval: 60_000 }
   );
   const { data: nData } = useSWR<ApiResponse<Notice[]>>(
     `/api/notices?sport=${encodeURIComponent(sport)}`, fetcher
@@ -32,7 +33,17 @@ export default function TeacherSportPage({ params }: Props) {
 
   return (
     <div className="space-y-8 max-w-4xl">
-      <h2 className="text-xl font-bold text-gray-900">{sport} 대진표</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">{sport} 대진표</h2>
+        <button
+          onClick={() => mutate(bracketKey)}
+          disabled={isValidating}
+          className="flex items-center gap-1.5 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors shrink-0"
+        >
+          <span className={isValidating ? "animate-spin inline-block" : ""}>↻</span>
+          새로고침
+        </button>
+      </div>
 
       {/* 학교급별 대진표 */}
       {(["초등학교", "중학교", "고등학교"] as SchoolLevel[]).map((level) => {
@@ -40,16 +51,16 @@ export default function TeacherSportPage({ params }: Props) {
         if (levelBrackets.length === 0) return null;
         return (
           <section key={level}>
-            <h3 className="text-base font-semibold text-gray-700 mb-3">{level}</h3>
+            <h3 className="text-base sm:text-lg font-semibold text-gray-700 dark:text-gray-300 mb-3">{level}</h3>
             {levelBrackets.map((b) => (
               <div key={b.bracketId} className="space-y-3 mb-6">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-500">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     {b.bracketType === "tournament" ? "토너먼트" : b.bracketType === "league" ? "리그전" : "링크전"}
                     · {new Date(b.createdAt).toLocaleDateString("ko-KR")}
                   </p>
                   <button onClick={() => handleDownload(b.bracketId)}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors">
+                    className="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors">
                     이미지 다운로드
                   </button>
                 </div>
@@ -63,12 +74,12 @@ export default function TeacherSportPage({ params }: Props) {
       })}
 
       {brackets.length === 0 && (
-        <p className="text-sm text-gray-400">아직 생성된 대진표가 없습니다.</p>
+        <p className="text-sm text-gray-400 dark:text-gray-500">아직 생성된 대진표가 없습니다.</p>
       )}
 
       {/* 공지사항 */}
       <section>
-        <h3 className="text-base font-semibold text-gray-700 mb-3">공지사항</h3>
+        <h3 className="text-base sm:text-lg font-semibold text-gray-700 dark:text-gray-300 mb-3">공지사항</h3>
         <NoticeBoard notices={notices} />
       </section>
     </div>

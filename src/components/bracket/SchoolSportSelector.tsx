@@ -32,12 +32,12 @@ export function SchoolSportSelector({ onSelect }: SchoolSportSelectorProps) {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5 max-w-sm">
-      <h2 className="font-semibold text-gray-900">학교 · 종목 선택</h2>
+    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-5 max-w-sm">
+      <h2 className="font-semibold text-base text-gray-900 dark:text-gray-100">학교 · 종목 선택</h2>
 
       {/* 학교급 */}
       <div>
-        <label className="block text-xs font-medium text-gray-500 mb-1.5">학교급</label>
+        <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1.5">학교급</label>
         <div className="flex gap-2">
           {(["초등학교", "중학교", "고등학교"] as SchoolLevel[]).map((l) => (
             <button
@@ -46,7 +46,7 @@ export function SchoolSportSelector({ onSelect }: SchoolSportSelectorProps) {
               className={`flex-1 py-2 rounded-lg border text-sm font-medium transition-colors ${
                 level === l
                   ? "bg-blue-600 border-blue-600 text-white"
-                  : "border-gray-300 text-gray-700 hover:bg-gray-50"
+                  : "border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
               }`}
             >
               {l}
@@ -58,9 +58,9 @@ export function SchoolSportSelector({ onSelect }: SchoolSportSelectorProps) {
       {/* 학교명 */}
       {schools.length > 0 && (
         <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1.5">학교명</label>
+          <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1.5">학교명</label>
           <select
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             value={selectedSchool?.name ?? ""}
             onChange={(e) => {
               const s = schools.find((x) => x.name === e.target.value) ?? null;
@@ -78,16 +78,16 @@ export function SchoolSportSelector({ onSelect }: SchoolSportSelectorProps) {
       {/* 종목 */}
       {sports.length > 0 && (
         <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1.5">종목</label>
+          <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1.5">종목</label>
           <div className="flex flex-wrap gap-2">
             {sports.map((sp) => (
               <button
                 key={sp.id}
                 onClick={() => setSelectedSport(sp)}
-                className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${
+                className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
                   selectedSport?.id === sp.id
                     ? "bg-blue-600 border-blue-600 text-white"
-                    : "border-gray-300 text-gray-700 hover:bg-gray-50"
+                    : "border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                 }`}
               >
                 {sp.name}
