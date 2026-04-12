@@ -74,7 +74,8 @@ export async function GET(request: Request) {
     }));
 
     return NextResponse.json<ApiResponse<TeamEntry[]>>({ ok: true, data: teams });
-  } catch {
-    return NextResponse.json<ApiResponse<TeamEntry[]>>({ ok: true, data: [] });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
+    return NextResponse.json<ApiResponse<never>>({ ok: false, message }, { status: 500 });
   }
 }

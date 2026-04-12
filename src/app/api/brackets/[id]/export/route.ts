@@ -20,7 +20,7 @@ export const maxDuration = 60;
 
 export async function POST(_request: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "MANAGER") {
+  if (!session || (session.user.role !== "MANAGER" && session.user.role !== "ADMIN")) {
     return NextResponse.json<ApiResponse<never>>(
       { ok: false, message: "권한이 없습니다." },
       { status: 403 }

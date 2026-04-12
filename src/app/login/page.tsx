@@ -10,7 +10,7 @@ const ROLES = [
     badgeColor: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400",
     borderColor: "border-green-200 dark:border-green-800 hover:border-green-400 dark:hover:border-green-600",
     icon: "🏫",
-    desc: "Google 계정으로 로그인하면 자동으로 부여됩니다.",
+    desc: "전체 관리자로부터 담당교사 접근 코드를 받아 입력합니다.",
     items: [
       "전체 종목 대진표 조회 (60초 자동 갱신)",
       "대진표 이미지 다운로드",
@@ -25,7 +25,7 @@ const ROLES = [
     badgeColor: "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400",
     borderColor: "border-blue-200 dark:border-blue-800 hover:border-blue-400 dark:hover:border-blue-600",
     icon: "📋",
-    desc: "전체 관리자가 Google Sheets [역할] 시트에 등록합니다.",
+    desc: "전체 관리자로부터 종목 관리자 접근 코드를 받아 입력합니다.",
     items: [
       "대진표 생성 (토너먼트·리그전·링크전)",
       "경기 결과 입력 및 자동 순위 계산",
@@ -40,7 +40,7 @@ const ROLES = [
     badgeColor: "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400",
     borderColor: "border-purple-200 dark:border-purple-800 hover:border-purple-400 dark:hover:border-purple-600",
     icon: "🔑",
-    desc: "서버 환경변수 ADMIN_EMAILS에 이메일을 등록합니다.",
+    desc: "전체 관리자 접근 코드를 받아 입력합니다.",
     items: [
       "전체 참가신청 현황 및 통계 조회",
       "참가신청서 서류 확인 처리",
@@ -77,8 +77,11 @@ export default function LoginPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 sm:space-y-10">
         {/* Google 로그인 */}
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 sm:p-8 text-center">
-          <p className="text-gray-600 dark:text-gray-300 mb-6 text-sm sm:text-base">
-            Google 계정으로 로그인하면 역할에 따라 자동으로 대시보드로 이동합니다.
+          <p className="text-gray-600 dark:text-gray-300 mb-2 text-sm sm:text-base">
+            Google 계정으로 로그인한 후 접근 코드를 입력하면 대시보드로 이동합니다.
+          </p>
+          <p className="text-xs text-amber-600 dark:text-amber-400 mb-6">
+            접근 코드는 담당 관리자에게 문의하세요.
           </p>
           <button
             onClick={() => signIn("google", { callbackUrl: "/login/redirect" })}
@@ -100,7 +103,7 @@ export default function LoginPage() {
             )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {ROLES.map(({ role, name, badge, badgeColor, borderColor, icon, desc, items }) => (
+            {ROLES.map(({ name, badge, badgeColor, borderColor, icon, desc, items }) => (
               <div
                 key={badge}
                 className={`bg-white dark:bg-gray-800 rounded-xl border-2 p-5 transition-colors ${borderColor}`}
@@ -124,16 +127,6 @@ export default function LoginPage() {
                   ))}
                 </ul>
 
-                {isDev && (
-                  <button
-                    onClick={() =>
-                      signIn("dev-role", { role, callbackUrl: "/login/redirect" })
-                    }
-                    className="w-full mt-1 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-                  >
-                    {name}으로 로그인 (개발용)
-                  </button>
-                )}
               </div>
             ))}
           </div>

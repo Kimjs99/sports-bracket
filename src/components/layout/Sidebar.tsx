@@ -9,6 +9,7 @@ const NAV_ITEMS: Record<UserRole, { href: string; label: string; emoji: string }
   ADMIN: [
     { href: "/admin/dashboard",    label: "참가 현황",  emoji: "📊" },
     { href: "/admin/applications", label: "신청서 확인", emoji: "📋" },
+    { href: "/admin/codes",        label: "코드 관리",  emoji: "🔑" },
   ],
   MANAGER: [
     { href: "/manager/bracket/create", label: "대진표 생성", emoji: "🏆" },

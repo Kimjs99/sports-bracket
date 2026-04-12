@@ -102,7 +102,7 @@ export function PublicSidebarLayout({ sports, statsBySport, totalSchools }: Prop
         {/* 하단 여백 */}
         <div className="flex-1" />
         <div className="px-4 py-4 text-[10px] text-[var(--text-muted)]">
-          60초마다 자동 갱신
+          120초마다 자동 갱신
         </div>
       </aside>
 

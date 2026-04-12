@@ -4,14 +4,20 @@ import type { UserRole } from "@/types";
 
 const ROUTE_ROLES: Record<string, UserRole[]> = {
   "/admin": ["ADMIN"],
-  "/manager": ["MANAGER"],
-  "/teacher": ["TEACHER"],
+  "/manager": ["MANAGER", "ADMIN"],
+  "/teacher": ["TEACHER", "MANAGER", "ADMIN"],
 };
 
 export default withAuth(
   function middleware(req) {
     const { pathname } = req.nextUrl;
-    const role = (req.nextauth.token?.role ?? "") as UserRole;
+    const token = req.nextauth.token as { role?: UserRole; pending?: boolean } | null;
+    const role = (token?.role ?? "") as UserRole;
+
+    // pending 상태: 코드 미검증 → /login/verify로 리디렉션
+    if (token?.pending && !pathname.startsWith("/login")) {
+      return NextResponse.redirect(new URL("/login/verify", req.url));
+    }
 
     for (const [prefix, allowed] of Object.entries(ROUTE_ROLES)) {
       if (pathname.startsWith(prefix)) {
@@ -30,5 +36,5 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/admin/:path*", "/manager/:path*", "/teacher/:path*"],
+  matcher: ["/admin/:path*", "/manager/:path*", "/teacher/:path*", "/login/verify"],
 };

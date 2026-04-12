@@ -20,6 +20,7 @@ export default function BracketCreatePage() {
   const [appliedTeams, setAppliedTeams] = useState<TeamEntry[]>([]);
   const [selectedNames, setSelectedNames] = useState<Set<string>>(new Set());
   const [teamsLoading, setTeamsLoading] = useState(false);
+  const [teamsError, setTeamsError] = useState<string | null>(null);
   const [manualMode, setManualMode] = useState(false);
   const [teamsRaw, setTeamsRaw] = useState("");
 
@@ -40,6 +41,7 @@ export default function BracketCreatePage() {
       return;
     }
     setTeamsLoading(true);
+    setTeamsError(null);
     fetch(`/api/manager/teams?sport=${encodeURIComponent(sport)}&level=${encodeURIComponent(level)}`)
       .then((r) => r.json())
       .then((json) => {
@@ -48,9 +50,11 @@ export default function BracketCreatePage() {
           setAppliedTeams(data);
           // 기본값: 전체 팀 선택
           setSelectedNames(new Set(data.flatMap((s) => s.teamNames)));
+        } else {
+          setTeamsError(json.message ?? "참가신청 목록을 불러오지 못했습니다.");
         }
       })
-      .catch(() => {})
+      .catch(() => setTeamsError("네트워크 오류: 참가신청 목록을 불러올 수 없습니다."))
       .finally(() => setTeamsLoading(false));
   }, [sport, level]);
 
@@ -211,6 +215,8 @@ export default function BracketCreatePage() {
           <p className="text-sm text-gray-400 dark:text-gray-500">종목과 학교급을 선택하면 참가신청 학교가 표시됩니다.</p>
         ) : teamsLoading ? (
           <p className="text-sm text-gray-400 dark:text-gray-500 animate-pulse">참가신청 목록 불러오는 중...</p>
+        ) : teamsError ? (
+          <p className="text-sm text-red-500 dark:text-red-400">⚠️ {teamsError}</p>
         ) : appliedTeams.length === 0 ? (
           <div className="space-y-2">
             <p className="text-sm text-amber-600 dark:text-amber-400">

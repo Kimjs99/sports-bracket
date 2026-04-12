@@ -10,6 +10,7 @@ import type {
   Notice,
   BracketData,
   SchoolLevel,
+  UserRole,
 } from "@/types";
 
 // ===================================================
@@ -43,6 +44,7 @@ const SHEET = {
   RESULTS: "경기결과",
   NOTICES: "공지",
   ROLES: "역할",           // 이메일 → MANAGER 역할 목록
+  ROLE_CODES: "역할코드",  // 역할별 고정 접근 코드
 } as const;
 
 // ===================================================
@@ -450,4 +452,68 @@ export async function getManagerEmails(): Promise<string[]> {
   return rows
     .filter((r) => r[1]?.toUpperCase() === "MANAGER")
     .map((r) => r[0]);
+}
+
+// ===================================================
+// [역할코드] 시트 — 역할별 고정 접근 코드 관리
+// ===================================================
+export async function getValidRoleByCode(inputCode: string): Promise<UserRole | null> {
+  const sheets = getSheetsClient();
+  try {
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `역할코드!A2:B`,
+    });
+    const rows = res.data.values ?? [];
+    for (const row of rows) {
+      if (row[1] && row[1].trim() === inputCode.trim()) {
+        return row[0] as UserRole;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getRoleCodes(): Promise<{ role: UserRole; code: string; updatedAt: string }[]> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `역할코드!A2:C`,
+  });
+  const rows = res.data.values ?? [];
+  return rows.map((r) => ({
+    role: r[0] as UserRole,
+    code: r[1] ?? "",
+    updatedAt: r[2] ?? "",
+  }));
+}
+
+export async function updateRoleCode(role: UserRole, code: string): Promise<void> {
+  const sheets = getSheetsClient();
+  // 역할 행 위치 탐색
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `역할코드!A:A`,
+  });
+  const rows = res.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === role);
+  if (rowIndex < 0) {
+    // 없으면 append
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `역할코드!A:C`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[role, code, new Date().toISOString()]] },
+    });
+  } else {
+    const targetRow = rowIndex + 1;
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `역할코드!A${targetRow}:C${targetRow}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[role, code, new Date().toISOString()]] },
+    });
+  }
 }
