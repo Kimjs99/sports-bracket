@@ -4,62 +4,64 @@
 
 /* =============================================
    CSS 변수 — 라이트 모드 기본값
+   (blue-tinted palette, ref: workspace-portal)
    ============================================= */
 :root {
-  --background: #f9fafb;
-  --foreground: #111827;
+  --background: #eef1f8;
+  --foreground: #131c30;
 
   /* 서피스 */
   --card-bg: #ffffff;
-  --surface-bg: #f3f4f6;
-  --surface-hover: #f9fafb;
+  --surface-bg: #f2f5fc;
+  --surface-hover: #f5f8ff;
 
   /* 보더 */
-  --border-color: #e5e7eb;
-  --border-subtle: #f3f4f6;
+  --border-color: #ccd5e8;
+  --border-subtle: #dde5f2;
 
   /* 텍스트 */
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #9ca3af;
+  --text-primary: #131c30;
+  --text-secondary: #3d4f70;
+  --text-muted: #7d8faa;
 
   /* BracketViewer SVG 전용 변수 */
   --bracket-bg: #ffffff;
-  --bracket-border: #d1d5db;
-  --bracket-border-done: #3b82f6;
-  --bracket-text: #111827;
-  --bracket-text-muted: #9ca3af;
-  --bracket-line: #d1d5db;
-  --bracket-header-text: #6b7280;
-  --bracket-prelim-bg: #fffbeb;
+  --bracket-border: #ccd5e8;
+  --bracket-border-done: #2563eb;
+  --bracket-text: #131c30;
+  --bracket-text-muted: #7d8faa;
+  --bracket-line: #ccd5e8;
+  --bracket-header-text: #5a6e90;
+  --bracket-prelim-bg: #fef9ec;
 }
 
 /* =============================================
    CSS 변수 — 다크 모드 (html.dark 클래스)
+   (deep navy, ref: workspace-portal dark)
    ============================================= */
 .dark {
-  --background: #0a0a0a;
-  --foreground: #f9fafb;
+  --background: #07080f;
+  --foreground: #e2e8f5;
 
-  --card-bg: #1a2030;
-  --surface-bg: #1f2937;
-  --surface-hover: #263044;
+  --card-bg: #10131f;
+  --surface-bg: #090b17;
+  --surface-hover: #15182a;
 
-  --border-color: #374151;
-  --border-subtle: #2d3748;
+  --border-color: #1c2035;
+  --border-subtle: #141726;
 
-  --text-primary: #f3f4f6;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
+  --text-primary: #e2e8f5;
+  --text-secondary: #8892b0;
+  --text-muted: #4e5870;
 
-  --bracket-bg: #1f2937;
-  --bracket-border: #374151;
+  --bracket-bg: #10131f;
+  --bracket-border: #1c2035;
   --bracket-border-done: #60a5fa;
-  --bracket-text: #f3f4f6;
-  --bracket-text-muted: #6b7280;
-  --bracket-line: #4b5563;
-  --bracket-header-text: #9ca3af;
-  --bracket-prelim-bg: #1c1a0f;
+  --bracket-text: #e2e8f5;
+  --bracket-text-muted: #4e5870;
+  --bracket-line: #1c2035;
+  --bracket-header-text: #8892b0;
+  --bracket-prelim-bg: #130f05;
 }
 
 /* =============================================
@@ -72,7 +74,8 @@ html {
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-noto-kr), "Apple SD Gothic Neo", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* =============================================
@@ -85,7 +88,7 @@ body {
 .dark .bg-white         { background-color: var(--card-bg); }
 .dark .bg-gray-50       { background-color: var(--background); }
 .dark .bg-gray-100      { background-color: var(--surface-bg); }
-.dark .bg-gray-200      { background-color: #374151; }
+.dark .bg-gray-200      { background-color: #1c2035; }
 
 /* 브랜드·상태 배경 (반투명 처리) */
 .dark .bg-blue-50       { background-color: rgba(59, 130, 246, 0.1); }
@@ -99,25 +102,25 @@ body {
 .dark .bg-blue-950      { background-color: rgba(30, 58, 138, 0.3); }
 
 /* 보더색 */
-.dark .border-gray-100  { border-color: #2d3748; }
-.dark .border-gray-200  { border-color: #374151; }
-.dark .border-gray-300  { border-color: #4b5563; }
-.dark .border-amber-100 { border-color: rgba(180, 100, 0, 0.3); }
-.dark .border-amber-200 { border-color: rgba(180, 120, 0, 0.4); }
-.dark .border-dashed.border-gray-200 { border-color: #374151; }
+.dark .border-gray-100  { border-color: #141726; }
+.dark .border-gray-200  { border-color: #1c2035; }
+.dark .border-gray-300  { border-color: #252a42; }
+.dark .border-amber-100 { border-color: rgba(180, 100, 0, 0.25); }
+.dark .border-amber-200 { border-color: rgba(180, 120, 0, 0.35); }
+.dark .border-dashed.border-gray-200 { border-color: #1c2035; }
 
 /* divide 보더 */
-.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #2d3748; }
-.dark .divide-gray-700 > :not([hidden]) ~ :not([hidden]) { border-color: #374151; }
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #141726; }
+.dark .divide-gray-700 > :not([hidden]) ~ :not([hidden]) { border-color: #1c2035; }
 
 /* 텍스트 */
-.dark .text-gray-900    { color: #f3f4f6; }
-.dark .text-gray-800    { color: #e5e7eb; }
-.dark .text-gray-700    { color: #d1d5db; }
-.dark .text-gray-600    { color: #9ca3af; }
-.dark .text-gray-500    { color: #6b7280; }
-.dark .text-gray-400    { color: #4b5563; }
-.dark .text-gray-300    { color: #374151; }
+.dark .text-gray-900    { color: #e2e8f5; }
+.dark .text-gray-800    { color: #c8d0e4; }
+.dark .text-gray-700    { color: #a8b2c8; }
+.dark .text-gray-600    { color: #8892b0; }
+.dark .text-gray-500    { color: #5e6880; }
+.dark .text-gray-400    { color: #3e4860; }
+.dark .text-gray-300    { color: #2a3248; }
 
 /* 텍스트 색상 유지 (브랜드 컬러는 오버라이드 안 함) */
 /* text-blue-*, text-green-*, text-red-* 는 기본 유지 */
@@ -148,11 +151,124 @@ body {
 }
 
 /* 스크롤바 (다크 모드) */
-.dark ::-webkit-scrollbar { background-color: #111827; }
-.dark ::-webkit-scrollbar-thumb { background-color: #374151; border-radius: 4px; }
+.dark ::-webkit-scrollbar { background-color: var(--background); width: 6px; height: 6px; }
+.dark ::-webkit-scrollbar-thumb { background-color: var(--border-color); border-radius: 9999px; }
+.dark ::-webkit-scrollbar-thumb:hover { background-color: var(--text-muted); }
+
+/* 스크롤바 (라이트 모드) */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--surface-bg); }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/* =============================================
+   그라디언트 배경 (블루틴트 쿨톤)
+   ============================================= */
+.page-gradient {
+  background: linear-gradient(135deg, #eef1f8 0%, #f2f5fc 45%, #ffffff 100%);
+}
+.dark .page-gradient {
+  background: linear-gradient(135deg, #07080f 0%, #0c0e1c 45%, #090b17 100%);
+}
+
+.dashboard-gradient {
+  background: linear-gradient(135deg, #e8eef8 0%, #edf1f9 50%, #f2f5fc 100%);
+}
+.dark .dashboard-gradient {
+  background: linear-gradient(135deg, #07080f 0%, #0b0d1a 50%, #090b17 100%);
+}
+
+/* =============================================
+   글라스모피즘 (블루틴트 쿨톤)
+   ============================================= */
+.glass {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(180, 205, 235, 0.5);
+  box-shadow: 0 4px 24px rgba(30, 60, 120, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.dark .glass {
+  background: rgba(10, 13, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(185, 210, 238, 0.55);
+  box-shadow: 0 2px 16px rgba(30, 60, 120, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.dark .glass-card {
+  background: rgba(14, 18, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+}
+
+.glass-input {
+  background: rgba(242, 245, 252, 0.9) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(180, 205, 235, 0.65) !important;
+  color: #131c30 !important;
+}
+.glass-input::placeholder { color: rgba(90, 110, 145, 0.5) !important; }
+.dark .glass-input {
+  background: rgba(12, 14, 28, 0.82) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #c8d0e0 !important;
+}
+.dark .glass-input::placeholder { color: rgba(100, 120, 155, 0.55) !important; }
+
+.glass-btn {
+  background: rgba(242, 245, 252, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(180, 205, 235, 0.5);
+  transition: background 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(155, 185, 225, 0.7);
+  box-shadow: 0 2px 10px rgba(30, 60, 120, 0.08);
+}
+.dark .glass-btn {
+  background: rgba(16, 20, 35, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.dark .glass-btn:hover {
+  background: rgba(22, 28, 48, 0.78);
+}
+
+/* 사이드바/헤더 글라스 (대시보드 전용) */
+.glass-sidebar {
+  background: rgba(242, 245, 252, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(180, 205, 235, 0.45);
+}
+.dark .glass-sidebar {
+  background: rgba(9, 11, 23, 0.88);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(180, 205, 235, 0.4);
+  box-shadow: 0 1px 12px rgba(30, 60, 120, 0.05);
+}
+.dark .glass-header {
+  background: rgba(12, 14, 28, 0.88);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.3);
 }

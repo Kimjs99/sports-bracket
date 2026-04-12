@@ -49,15 +49,34 @@ export interface Bracket {
   bracketData: BracketData;   // JSON 직렬화 후 Sheets에 저장
   createdAt: string;
   imageUrl: string | null;
+  eventDate: string | null;   // YYYY-MM-DD
+  eventTime: string | null;   // HH:MM (24h)
+  venue: string | null;       // 장소명
 }
 
 // ===================================================
 // 대진 구조 (bracketData 내부)
 // ===================================================
+// ===================================================
+// 라운드 경기 일정 (bracketData 내부 저장)
+// ===================================================
+export interface RoundSchedule {
+  round: number;         // 0 = 예선, 1 이상 = 본선 라운드 (리그는 1-indexed)
+  date?: string;         // YYYY-MM-DD
+  venue?: string;
+  matchTimes?: MatchTime[];
+}
+
+export interface MatchTime {
+  matchId: string;
+  time?: string;         // HH:MM
+}
+
 export interface TournamentData {
   type: "tournament";
   teams: string[];
   rounds: TournamentRound[];
+  roundSchedules?: RoundSchedule[];
 }
 
 export interface TournamentRound {
@@ -77,6 +96,7 @@ export interface LeagueData {
   teams: string[];
   schedule: LeagueMatch[][];  // schedule[round][matchIndex]
   standings: Standing[];
+  roundSchedules?: RoundSchedule[];
 }
 
 export interface LeagueMatch {

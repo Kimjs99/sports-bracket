@@ -18,7 +18,7 @@ const ROLE_LABEL: Record<UserRole, string> = {
   TEACHER: "담당교사",
 };
 
-export function PublicHeader() {
+export function PublicHeader({ fullWidth = false }: { fullWidth?: boolean }) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const isLoading = status === "loading";
@@ -27,12 +27,12 @@ export function PublicHeader() {
   const dashboardHref = role ? ROLE_DASHBOARD[role] : null;
 
   return (
-    <header className="sticky top-0 z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shadow-sm">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 glass-header shrink-0">
+      <div className={`${fullWidth ? "px-4 sm:px-6" : "max-w-4xl mx-auto px-4 sm:px-6"} h-14 sm:h-16 flex items-center justify-between gap-3`}>
         {/* 로고 */}
         <Link href="/" className="flex items-center gap-2 shrink-0">
-          <span className="text-base sm:text-lg font-bold text-blue-600 dark:text-blue-400">스포츠클럽 축제</span>
-          <span className="hidden sm:inline text-xs text-gray-400 font-normal">대진표 플랫폼</span>
+          <span className="text-base sm:text-lg font-bold text-gray-800 dark:text-gray-100">🏆 스포츠클럽 축제</span>
+          <span className="hidden sm:inline text-xs text-gray-400 dark:text-gray-500 font-normal">대진표 플랫폼</span>
         </Link>
 
         {/* 우측 */}
@@ -40,25 +40,25 @@ export function PublicHeader() {
           <ThemeToggle />
 
           {isLoading ? (
-            <div className="h-8 w-20 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
+            <div className="h-8 w-20 bg-stone-200/60 dark:bg-stone-700/40 rounded-lg animate-pulse" />
           ) : session ? (
             <>
               {role && (
-                <span className="hidden sm:inline text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
+                <span className="hidden sm:inline text-xs text-gray-600 dark:text-gray-400 glass-btn px-2.5 py-1 rounded-full">
                   {ROLE_LABEL[role]}
                 </span>
               )}
               {dashboardHref && (
                 <Link
                   href={dashboardHref}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors"
+                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium rounded-lg transition-colors"
                 >
                   내 대시보드 →
                 </Link>
               )}
               <button
                 onClick={() => signOut({ callbackUrl: "/" })}
-                className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                className="px-3 py-1.5 glass-btn text-gray-600 dark:text-gray-300 text-xs font-medium rounded-lg"
               >
                 로그아웃
               </button>
@@ -66,9 +66,9 @@ export function PublicHeader() {
           ) : (
             <button
               onClick={() => router.push("/login")}
-              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+              className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm"
             >
-              로그인
+              🔐 로그인
             </button>
           )}
         </div>

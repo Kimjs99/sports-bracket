@@ -15,7 +15,11 @@ async function grantReadPermission(drive: drive_v3.Drive, fileId: string): Promi
   const requestBody: drive_v3.Schema$Permission = domain
     ? { role: "reader", type: "domain", domain }
     : { role: "reader", type: "anyone" };
-  await drive.permissions.create({ fileId, requestBody });
+  await drive.permissions.create({
+    fileId,
+    requestBody,
+    supportsAllDrives: true,  // 공유 드라이브 파일 권한 설정 지원
+  });
 }
 
 function getAuth() {
@@ -45,6 +49,8 @@ export async function getOrCreateFolder(name: string, parentId: string): Promise
     q: `name='${name}' and mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false`,
     fields: "files(id, name)",
     spaces: "drive",
+    includeItemsFromAllDrives: true,  // 공유 드라이브 포함 검색
+    supportsAllDrives: true,
   });
   const existing = res.data.files?.[0];
   if (existing?.id) return existing.id;
@@ -56,6 +62,7 @@ export async function getOrCreateFolder(name: string, parentId: string): Promise
       parents: [parentId],
     },
     fields: "id",
+    supportsAllDrives: true,  // 공유 드라이브에 폴더 생성 지원
   });
   return created.data.id!;
 }
@@ -69,6 +76,8 @@ export async function listFiles(folderId: string): Promise<{ id: string; name: s
     q: `'${folderId}' in parents and trashed=false`,
     fields: "files(id, name, webViewLink)",
     orderBy: "createdTime desc",
+    includeItemsFromAllDrives: true,
+    supportsAllDrives: true,
   });
   return (res.data.files ?? []).map((f) => ({
     id: f.id!,
@@ -109,6 +118,7 @@ export async function uploadApplicationDoc(
       body: Readable.from(fileBuffer),
     },
     fields: "id, webViewLink",
+    supportsAllDrives: true,  // 공유 드라이브 업로드 지원
   });
 
   const fileId = res.data.id!;
@@ -143,6 +153,7 @@ export async function uploadBracketImage(
       body: Readable.from(pngBuffer),
     },
     fields: "id, webViewLink",
+    supportsAllDrives: true,  // 공유 드라이브 업로드 지원
   });
 
   const fileId = res.data.id!;

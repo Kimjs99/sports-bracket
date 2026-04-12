@@ -21,9 +21,14 @@ export async function PUT(request: Request, { params }: { params: { id: string }
       { status: 403 }
     );
   }
-  const body = await request.json() as { title?: string; content?: string };
-  await updateNotice(params.id, body);
-  return NextResponse.json<ApiResponse<null>>({ ok: true, data: null });
+  try {
+    const body = await request.json() as { title?: string; content?: string };
+    await updateNotice(params.id, body);
+    return NextResponse.json<ApiResponse<null>>({ ok: true, data: null });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
+    return NextResponse.json<ApiResponse<never>>({ ok: false, message }, { status: 500 });
+  }
 }
 
 export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
@@ -33,6 +38,11 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
       { status: 403 }
     );
   }
-  await deleteNotice(params.id);
-  return NextResponse.json<ApiResponse<null>>({ ok: true, data: null });
+  try {
+    await deleteNotice(params.id);
+    return NextResponse.json<ApiResponse<null>>({ ok: true, data: null });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
+    return NextResponse.json<ApiResponse<never>>({ ok: false, message }, { status: 500 });
+  }
 }

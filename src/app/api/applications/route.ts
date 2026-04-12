@@ -48,52 +48,64 @@ export async function POST(request: Request) {
   const teacherEmail= formData.get("teacherEmail") as string | null;
   const file        = formData.get("file")         as File | null;
 
-  if (!schoolLevel || !schoolName || !sport || !teamCount || !file) {
+  if (!schoolLevel || !schoolName || !sport || !teamCount) {
     return NextResponse.json<ApiResponse<never>>(
-      { ok: false, message: "schoolLevel, schoolName, sport, teamCount, file 필드가 필요합니다." },
+      { ok: false, message: "schoolLevel, schoolName, sport, teamCount 필드가 필요합니다." },
       { status: 400 }
     );
   }
 
-  if (!ALLOWED_TYPES.includes(file.type)) {
-    return NextResponse.json<ApiResponse<never>>(
-      { ok: false, message: "PDF, JPG, PNG 파일만 업로드 가능합니다." },
-      { status: 400 }
-    );
+  if (file) {
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return NextResponse.json<ApiResponse<never>>(
+        { ok: false, message: "PDF, JPG, PNG 파일만 업로드 가능합니다." },
+        { status: 400 }
+      );
+    }
+    if (file.size > MAX_SIZE_BYTES) {
+      return NextResponse.json<ApiResponse<never>>(
+        { ok: false, message: "파일 크기는 10MB를 초과할 수 없습니다." },
+        { status: 400 }
+      );
+    }
   }
 
-  if (file.size > MAX_SIZE_BYTES) {
+  // Drive 업로드(파일 있을 때만) + Sheets 저장
+  try {
+    let applicationDocUrl = "";
+    if (file) {
+      const ext = file.name.split(".").pop() ?? "pdf";
+      const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const fileName = `${date}_${schoolName}_참가신청서.${ext}`;
+      const buffer = Buffer.from(await file.arrayBuffer());
+      applicationDocUrl = await uploadApplicationDoc(buffer, fileName, file.type, sport);
+    }
+
+    // 교사 정보: 폼 제출값 우선, 없으면 세션에서 보완
+    const resolvedTeacherName  = (teacherName  ?? "").trim() || (session.user.name  ?? "");
+    const resolvedTeacherEmail = (teacherEmail ?? "").trim() || (session.user.email ?? "");
+
+    // [참가신청] 시트 저장
+    const submissionId = await appendApplication({
+      submittedAt: new Date().toISOString(),
+      schoolLevel,
+      schoolName,
+      sport,
+      teacherName: resolvedTeacherName,
+      teacherEmail: resolvedTeacherEmail,
+      teamCount: Number(teamCount),
+      applicationDocUrl,
+    });
+
+    return NextResponse.json<ApiResponse<{ submissionId: string; docUrl: string }>>(
+      { ok: true, data: { submissionId, docUrl: applicationDocUrl } },
+      { status: 201 }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
     return NextResponse.json<ApiResponse<never>>(
-      { ok: false, message: "파일 크기는 10MB를 초과할 수 없습니다." },
-      { status: 400 }
+      { ok: false, message },
+      { status: 500 }
     );
   }
-
-  // Drive 업로드
-  const ext = file.name.split(".").pop() ?? "pdf";
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const fileName = `${date}_${schoolName}_참가신청서.${ext}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const applicationDocUrl = await uploadApplicationDoc(buffer, fileName, file.type, sport);
-
-  // 교사 정보: 폼 제출값 우선, 없으면 세션에서 보완
-  const resolvedTeacherName  = (teacherName  ?? "").trim() || (session.user.name  ?? "");
-  const resolvedTeacherEmail = (teacherEmail ?? "").trim() || (session.user.email ?? "");
-
-  // [참가신청] 시트 저장
-  const submissionId = await appendApplication({
-    submittedAt: new Date().toISOString(),
-    schoolLevel,
-    schoolName,
-    sport,
-    teacherName: resolvedTeacherName,
-    teacherEmail: resolvedTeacherEmail,
-    teamCount: Number(teamCount),
-    applicationDocUrl,
-  });
-
-  return NextResponse.json<ApiResponse<{ submissionId: string; docUrl: string }>>(
-    { ok: true, data: { submissionId, docUrl: applicationDocUrl } },
-    { status: 201 }
-  );
 }

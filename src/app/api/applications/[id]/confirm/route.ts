@@ -16,6 +16,11 @@ export async function PATCH(_request: Request, { params }: { params: { id: strin
     );
   }
 
-  await confirmApplication(params.id);
-  return NextResponse.json<ApiResponse<{ ok: true }>>({ ok: true, data: { ok: true } });
+  try {
+    await confirmApplication(params.id);
+    return NextResponse.json<ApiResponse<{ ok: true }>>({ ok: true, data: { ok: true } });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
+    return NextResponse.json<ApiResponse<never>>({ ok: false, message }, { status: 500 });
+  }
 }

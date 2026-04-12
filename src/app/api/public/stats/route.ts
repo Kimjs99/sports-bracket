@@ -6,11 +6,19 @@ import { NextResponse } from "next/server";
 import { getApplications } from "@/lib/google/sheets";
 import type { SchoolLevel } from "@/types";
 
+export interface SchoolEntry {
+  schoolName: string;
+  schoolLevel: SchoolLevel;
+  teamCount: number;
+  confirmed: boolean;
+}
+
 export interface SportStat {
   sport: string;
   total: number;
   byLevel: Record<SchoolLevel, number>;
   confirmed: number;
+  schools: SchoolEntry[];
 }
 
 export interface PublicStats {
@@ -32,12 +40,19 @@ export async function GET() {
           total: 0,
           byLevel: { 초등학교: 0, 중학교: 0, 고등학교: 0 },
           confirmed: 0,
+          schools: [],
         });
       }
       const stat = sportMap.get(app.sport)!;
       stat.total += 1;
       stat.byLevel[app.schoolLevel] = (stat.byLevel[app.schoolLevel] ?? 0) + 1;
       if (app.docConfirmed) stat.confirmed += 1;
+      stat.schools.push({
+        schoolName: app.schoolName,
+        schoolLevel: app.schoolLevel,
+        teamCount: app.teamCount,
+        confirmed: app.docConfirmed,
+      });
     }
 
     const sports = Array.from(sportMap.values());

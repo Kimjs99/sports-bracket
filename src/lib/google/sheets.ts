@@ -128,18 +128,23 @@ export async function getBrackets(sport?: string, schoolLevel?: SchoolLevel): Pr
   const sheets = getSheetsClient();
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: SPREADSHEET_ID,
-    range: `${SHEET.BRACKETS}!A2:G`,
+    range: `${SHEET.BRACKETS}!A2:J`,
   });
   const rows = res.data.values ?? [];
-  const brackets: Bracket[] = rows.map((r) => ({
-    bracketId: r[0],
-    sport: r[1],
-    schoolLevel: r[2] as SchoolLevel,
-    bracketType: r[3] as Bracket["bracketType"],
-    bracketData: JSON.parse(r[4] ?? "{}") as BracketData,
-    createdAt: r[5],
-    imageUrl: r[6] ?? null,
-  }));
+  const brackets: Bracket[] = rows
+    .filter((r) => r && r.length > 0 && r[0]) // 빈 행 제거
+    .map((r) => ({
+      bracketId: r[0],
+      sport: r[1],
+      schoolLevel: r[2] as SchoolLevel,
+      bracketType: r[3] as Bracket["bracketType"],
+      bracketData: (() => { try { return JSON.parse(r[4] ?? "{}") as BracketData; } catch { return {} as BracketData; } })(),
+      createdAt: r[5],
+      imageUrl: r[6] || null,  // "" → null 정규화
+      eventDate: r[7] || null,
+      eventTime: r[8] || null,
+      venue: r[9] || null,
+    }));
 
   return brackets.filter((b) => {
     if (sport && b.sport !== sport) return false;
@@ -153,13 +158,15 @@ export async function getBracketById(bracketId: string): Promise<Bracket | null>
   return all.find((b) => b.bracketId === bracketId) ?? null;
 }
 
-export async function appendBracket(bracket: Omit<Bracket, "bracketId" | "createdAt" | "imageUrl">): Promise<string> {
+export async function appendBracket(
+  bracket: Omit<Bracket, "bracketId" | "createdAt" | "imageUrl">
+): Promise<string> {
   const sheets = getSheetsClient();
   const bracketId = `BKT_${Date.now()}`;
   const createdAt = new Date().toISOString();
   await sheets.spreadsheets.values.append({
     spreadsheetId: SPREADSHEET_ID,
-    range: `${SHEET.BRACKETS}!A:G`,
+    range: `${SHEET.BRACKETS}!A:J`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
       values: [[
@@ -169,11 +176,36 @@ export async function appendBracket(bracket: Omit<Bracket, "bracketId" | "create
         bracket.bracketType,
         JSON.stringify(bracket.bracketData),
         createdAt,
-        "",
+        "",                           // G: imageUrl
+        bracket.eventDate ?? "",      // H: eventDate
+        bracket.eventTime ?? "",      // I: eventTime
+        bracket.venue ?? "",          // J: venue
       ]],
     },
   });
   return bracketId;
+}
+
+/** 대진 일정(날짜·시간·장소) 업데이트 */
+export async function updateBracketSchedule(
+  bracketId: string,
+  schedule: { eventDate: string; eventTime: string; venue: string }
+): Promise<void> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!A:A`,
+  });
+  const rows = res.data.values ?? [];
+  const rowIndex = rows.findIndex((r) => r[0] === bracketId);
+  if (rowIndex < 0) throw new Error(`대진표 ID를 찾을 수 없습니다: ${bracketId}`);
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.BRACKETS}!H${rowIndex + 1}:J${rowIndex + 1}`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[schedule.eventDate, schedule.eventTime, schedule.venue]] },
+  });
 }
 
 /** 대진표 bracketData JSON 컬럼(E열) 업데이트 */
@@ -382,6 +414,24 @@ export async function deleteNotice(noticeId: string): Promise<void> {
             },
           },
         },
+      ],
+    },
+  });
+}
+
+// ===================================================
+// 전체 데이터 초기화 (역할 시트 제외)
+// ===================================================
+export async function clearAllData(): Promise<void> {
+  const sheets = getSheetsClient();
+  await sheets.spreadsheets.values.batchClear({
+    spreadsheetId: SPREADSHEET_ID,
+    requestBody: {
+      ranges: [
+        `${SHEET.APPLICATIONS}!A2:Z`,
+        `${SHEET.BRACKETS}!A2:Z`,
+        `${SHEET.RESULTS}!A2:Z`,
+        `${SHEET.NOTICES}!A2:Z`,
       ],
     },
   });

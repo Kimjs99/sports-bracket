@@ -28,7 +28,7 @@ export default function AdminApplicationsPage() {
   return (
     <div className="space-y-5 max-w-5xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">참가신청 목록 · 서류 확인</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">📋 참가신청 목록 · 서류 확인</h2>
         <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1 self-start sm:self-auto">
           {(["all", "pending", "confirmed"] as const).map((f) => (
             <button
@@ -96,7 +96,7 @@ export default function AdminApplicationsPage() {
                         onClick={() => handleConfirm(app.submissionId)}
                         className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 border border-blue-200 dark:border-blue-800 hover:border-blue-400 dark:hover:border-blue-600 px-2 py-0.5 rounded-full transition-colors"
                       >
-                        확인
+                        ✔️ 확인
                       </button>
                     )}
                   </td>

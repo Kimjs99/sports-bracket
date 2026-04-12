@@ -20,8 +20,9 @@ export async function GET(request: Request) {
   try {
     const notices = await getNotices(sport);
     return NextResponse.json<ApiResponse<Notice[]>>({ ok: true, data: notices });
-  } catch {
-    return NextResponse.json<ApiResponse<Notice[]>>({ ok: true, data: [] });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
+    return NextResponse.json<ApiResponse<never>>({ ok: false, message }, { status: 500 });
   }
 }
 
@@ -34,16 +35,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = await request.json() as { sport: string; title: string; content: string };
-  const noticeId = await appendNotice({
-    sport: body.sport,
-    title: body.title,
-    content: body.content,
-    author: session.user.email ?? "unknown",
-  });
-
-  return NextResponse.json<ApiResponse<{ noticeId: string }>>(
-    { ok: true, data: { noticeId } },
-    { status: 201 }
-  );
+  try {
+    const body = await request.json() as { sport: string; title: string; content: string };
+    if (!body.sport || !body.title || !body.content) {
+      return NextResponse.json<ApiResponse<never>>(
+        { ok: false, message: "sport, title, content 필드가 필요합니다." },
+        { status: 400 }
+      );
+    }
+    const noticeId = await appendNotice({
+      sport: body.sport,
+      title: body.title,
+      content: body.content,
+      author: session.user.email ?? "unknown",
+    });
+    return NextResponse.json<ApiResponse<{ noticeId: string }>>(
+      { ok: true, data: { noticeId } },
+      { status: 201 }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "서버 오류가 발생했습니다.";
+    return NextResponse.json<ApiResponse<never>>({ ok: false, message }, { status: 500 });
+  }
 }

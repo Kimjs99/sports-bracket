@@ -2,6 +2,56 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.5.0] - 2026-04-12
+
+### ✨ Features
+
+- 공개 대시보드 사이드바 레이아웃 전면 재설계 — `PublicSidebarLayout` 신규 구현 (데스크톱 좌측 사이드바 + 모바일 탭 바, h-screen 고정 높이 레이아웃)
+- `OverviewPanel` — 종목별 참가 현황 그리드, 4-stat 요약 카드 (총 참가교·종목·일정·확인 완료)
+- `SportDetailPanel` — 종목 선택 시 학교급 필터 + `SchoolList` + 대진표 뷰어 표시
+- `SchoolList` 컴포넌트 — 참가교 목록 아코디언, 학교급별 그룹화, 확인 완료(✅) 표시
+- `SidebarCalendar` 컴포넌트 — 월별 미니 캘린더, 대진 일정 종목 색상 점 표시, 날짜 클릭 시 해당 종목으로 이동
+- `SchoolEntry` 인터페이스 — PII(교사명·이메일) 미포함 공개 안전 참가교 데이터 타입, `/api/public/stats` 응답에 `schools` 배열 추가
+- `GET /api/public/schedules` — 대진 일정 공개 API, `eventDate` 설정된 브래킷 날짜순 반환 (인증 불필요)
+- `PATCH /api/brackets/[id]/schedule` — 대진 일정(날짜·시간·장소) 수정 API (MANAGER·ADMIN 역할)
+- 브래킷 일정 필드 (`eventDate`, `eventTime`, `venue`) — `Bracket` 타입 + Sheets `[대진표]` 시트 H/I/J 컬럼 추가
+- `manager/bracket/create` — 대진표 생성 시 일정(날짜·시간·장소) 선택 필드 추가
+- `manager/bracket/[id]` — 인라인 일정 편집 UI (수정/저장/취소 버튼), 이미지 저장 오류 메시지 표시
+- `PublicHeader` — `fullWidth` prop 추가, 사이드바 레이아웃에서 전체 너비 헤더 지원
+- `/api/admin/reset` — ADMIN 전용 전체 데이터 초기화 API (`clearAllData()`)
+- `/login/redirect` — 서버 컴포넌트, 세션 역할에 따라 해당 대시보드로 자동 리다이렉트
+
+### 🐛 Bug Fixes
+
+- `handleExport` try/catch/finally 누락 — 네트워크 오류 시 `exporting` 상태가 영구적으로 `true`로 고착되던 문제 수정 (`manager/bracket/[id]/page.tsx`)
+- `PATCH /api/brackets/[id]/schedule` — ADMIN 역할이 403으로 차단되던 문제 수정 (MANAGER·ADMIN 모두 허용)
+- `handleSaveSchedule` 실패 시 오류 메시지 미표시 — `schedError` 상태 추가, 사용자에게 실패 메시지 표시
+- `getBrackets()` 빈 행 파싱 오류 — 빈 Sheets 행 필터링, `bracket_data` JSON.parse try/catch, `imageUrl || null` (`""` → null) 정규화
+- `SidebarCalendar` — `schedules.length > 0` 조건부 렌더링 제거, 일정 없어도 캘린더 항상 표시
+
+### 📝 Documentation
+
+- `CLAUDE.md` 전면 업데이트 — 공개 대시보드 섹션 `PublicSidebarLayout` 구조 반영, Sheets 컬럼 범위 A:J 명시, 대진 일정 API 섹션 신규 추가, `requireSessionAndOrigin()` 미구현 주의사항 기록
+- `~/.claude/commands/harness.md` — 신규 업데이트 점검 스킬(A~F 6개 카테고리 체크리스트, git diff 자동 감지) 추가
+
+---
+
+## [v0.4.0] - 2026-04-11
+
+### ✨ Features
+
+- 다크모드 전면 적용 — `next-themes` ThemeProvider + `suppressHydrationWarning`, 모든 페이지 라이트/다크 전환 (14d5cb3)
+- 모바일 반응형 레이아웃 — `Sidebar`(md+ 사이드바) + `MobileNav`(모바일 가로 탭 바) 분리 구현 (14d5cb3)
+- 공개 대시보드(`/`) 신규 구현 — 인증 불필요, `PublicHeader` + `PublicBracketPanel` (14d5cb3)
+- 토너먼트 예선 라운드 — 비2의거듭제곱 팀 수 시 `round: 0` 예선 생성, BracketViewer 별도 카드 렌더링 (14d5cb3)
+- 전역 폰트 사이즈 확대 — `html { font-size: 17px }` (14d5cb3)
+
+### 🐛 Bug Fixes
+
+- 다크모드 CSS 명시도 오버라이드 — Tailwind `dark:` 미작동 문제를 `.dark .classname` 셀렉터(명시도 0,2,0)로 해결, 전체 배경·카드·입력창·텍스트·스크롤바 일괄 적용 (afd406e)
+
+---
+
 ## [v0.3.0] - 2026-04-11
 
 ### ✨ Features

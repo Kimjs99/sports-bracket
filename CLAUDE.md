@@ -39,7 +39,7 @@ Next.js 14 App Router 기반. 데이터베이스 없이 **Google Sheets를 유�
                                       → API Route → lib/google/sheets.ts (Sheets)
                                                   → lib/google/drive.ts  (Drive)
 
-/          → 공개 서버 컴포넌트 (인증 불필요, PublicHeader + PublicBracketPanel)
+/          → 공개 서버 컴포넌트 (인증 불필요, PublicHeader + PublicSidebarLayout)
 /login/redirect → 서버 컴포넌트 — 세션 역할 읽어 해당 대시보드로 redirect
 ```
 
@@ -57,10 +57,12 @@ Next.js 14 App Router 기반. 데이터베이스 없이 **Google Sheets를 유�
 
 ### 데이터 레이어 핵심 규칙
 
-- `[대진표]` 시트의 `bracket_data` 열 — 브라켓 구조(팀 배정·다음 라운드 진출) JSON. 경기 결과 입력 후 `updateBracketData()`로 갱신됩니다.
+- `[대진표]` 시트 컬럼 범위: **A:J** (`bracketId`, `sport`, `schoolLevel`, `bracketType`, `bracket_data`, `createdAt`, `imageUrl`, `eventDate`, `eventTime`, `venue`). A:G → A:J로 확장됨.
+- `[대진표]` 시트의 `bracket_data` 열(E) — 브라켓 구조(팀 배정·다음 라운드 진출) JSON. 경기 결과 입력 후 `updateBracketData()`로 갱신됩니다.
 - `[경기결과]` 시트 — 점수·승패의 원본 감사 레코드. bracket_data 재구성 시 이 시트를 기준으로 합니다.
 - 대진표 목록 조회는 `/api/brackets?sport=&level=` 쿼리 파라미터 방식. `/api/brackets/[id]`와 같은 레벨 dynamic segment 충돌을 피하기 위한 설계입니다.
 - 전체 시트를 읽어 서버에서 필터링하는 방식. 학교 수 200개 이하 규모에서는 성능 문제 없습니다.
+- `getBrackets()` — 빈 행 필터링, JSON.parse try/catch, `imageUrl || null` (`""` → null 정규화) 적용.
 
 ### 학교급 · 종목
 
@@ -98,9 +100,20 @@ Vercel 서버리스에서 `VERCEL_ENV` 감지 후 `@sparticuz/chromium` 사용, 
 
 Google Apps Script가 `X-Sync-Secret` 헤더와 함께 호출합니다. NextAuth 세션이 없으므로 `requireSessionAndOrigin()` 대신 시크릿 헤더 단독 검증을 사용합니다. `FORMS_SYNC_SECRET` 환경변수와 일치해야 합니다.
 
+### 대진 일정 API
+
+- `PATCH /api/brackets/[id]/schedule` — 날짜·시간·장소 수정. MANAGER **또는 ADMIN** 역할 필요. body: `{ eventDate?, eventTime?, venue? }`.
+- `GET /api/public/schedules` — 인증 불필요. `eventDate`가 설정된 브래킷의 `ScheduleItem[]` 반환(날짜순 정렬). `ScheduleItem` 타입은 route 파일에서 export됨 (`@/types` 미경유 — 아키텍처 상 개선 여지 있음).
+
 ### Mutating API 보호 패턴
 
 상태 변경 API 라우트는 `lib/csrf.ts`의 `requireSessionAndOrigin()`을 호출해 Origin 헤더 + 세션을 동시에 검증합니다. `/api/sync/forms`와 `/api/public/*`는 예외입니다.
+
+> **알려진 미구현**: `requireSessionAndOrigin()`이 정의되어 있으나 현재 mutating 라우트에서 실제로 호출되지 않습니다.
+
+### 관리자 데이터 초기화 (`DELETE /api/admin/reset`)
+
+ADMIN 역할 전용. `lib/google/sheets.ts`의 `clearAllData()`를 호출해 `참가신청`, `대진표`, `경기결과`, `공지` 시트의 2행 이하를 일괄 삭제합니다. **역할(ROLES) 시트는 삭제하지 않습니다.** 관리자 대시보드 하단 "위험 영역" 섹션에서 2단계 확인 후 실행됩니다.
 
 ### 다크모드 · 테마
 
@@ -108,7 +121,45 @@ Google Apps Script가 `X-Sync-Secret` 헤더와 함께 호출합니다. NextAuth
 
 SVG 기반 BracketViewer는 Tailwind `dark:` 클래스를 지원하지 않아 CSS 변수(`--bracket-bg`, `--bracket-border` 등)를 `src/app/globals.css`에 정의합니다. `.dark { }` 블록에서 오버라이드합니다.
 
+Tailwind `dark:` 유틸리티 클래스가 이 프로젝트에서 신뢰할 수 없는 경우가 있어, `globals.css`에 `.dark .bg-white { background-color: var(--card-bg); }` 패턴으로 명시도(0,2,0) 기반 전역 오버라이드를 사용합니다. 새로운 배경색·텍스트색 다크 지원이 필요하면 이 방식으로 추가하세요.
+
 테마 전환 시 콘텐츠 깜빡임 방지를 위해 ThemeProvider의 `disableTransitionOnChange`를 `true`로 설정합니다.
+
+### UI 디자인 시스템
+
+`src/app/globals.css`에 글라스모피즘 유틸리티 클래스가 정의되어 있습니다.
+
+| 클래스 | 용도 |
+|--------|------|
+| `.glass` | 주요 패널 래퍼 (배경 블러 + 반투명 화이트) |
+| `.glass-card` | 카드 컴포넌트 |
+| `.glass-btn` | 버튼 (배경 블러 + 반투명) |
+| `.glass-input` | 입력 필드 |
+| `.glass-sidebar` | 대시보드 사이드바 |
+| `.glass-header` | 헤더 (공개/대시보드 공통) |
+| `.page-gradient` | 공개 페이지 전체 배경 그라디언트 |
+| `.dashboard-gradient` | 대시보드 전체 배경 그라디언트 |
+
+Tailwind 배경 유틸리티(`bg-white`, `bg-gray-*`)를 사용하지 않고 위 클래스를 우선 사용하세요. 색상 계열은 화이트 기조, 액센트는 amber 계열입니다.
+
+### 공개 대시보드 (`/`)
+
+서버 컴포넌트 `app/page.tsx`가 `/api/public/stats`와 `SPORTS_LIST` env에서 데이터를 가져와 `PublicSidebarLayout`(`src/components/public/PublicSidebarLayout.tsx`)에 전달합니다. 페이지는 `h-screen flex flex-col overflow-hidden`으로 고정 높이 레이아웃입니다.
+
+`PublicSidebarLayout`은 세 영역으로 구성됩니다:
+- **데스크톱 사이드바** (`hidden md:flex w-56`): "전체 현황" + 종목별 항목 + 하단 `SidebarCalendar`
+- **모바일 탭 바** (`md:hidden sticky`): 가로 스크롤 탭
+- **메인 컨텐츠**: `selectedSport === null` → `OverviewPanel`(4-stat 카드 + 종목별 그리드), 종목 선택 → `SportDetailPanel`(학교급 필터 + `SchoolList` 아코디언 + 대진표 뷰어)
+
+`SidebarCalendar`는 `/api/public/schedules`를 `useSWR(refreshInterval: 120_000)`으로 fetch해 월별 미니 캘린더에 종목 색상 점으로 일정을 표시하고, 날짜 클릭 시 해당 종목으로 이동합니다.
+
+`SchoolList`는 `/api/public/stats`의 `schools: SchoolEntry[]` 배열을 학교급별로 그룹화해 표시합니다. `SchoolEntry`는 PII(teacherEmail·teacherName) 미포함 공개 안전 타입입니다.
+
+> `src/components/public/PublicBracketPanel.tsx`는 현재 아무 곳에서도 import되지 않는 dead code입니다.
+
+### 참가신청 다중 종목 (`/teacher/upload`)
+
+담당교사가 한 번의 제출로 여러 종목에 신청할 수 있습니다. 종목마다 `− / 숫자입력 / +` 인라인 팀 수 컨트롤이 표시됩니다. 제출 시 선택된 종목 수만큼 `POST /api/applications`를 순차 호출하며, 파일은 각 요청에 포함됩니다(동일 파일 여러 번 업로드).
 
 ### 모바일 · 반응형 레이아웃
 
