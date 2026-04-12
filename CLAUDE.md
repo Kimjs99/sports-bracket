@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **GitHub:** https://github.com/Kimjs99/sports-bracket
 - **기본 브랜치:** `master`
-- **gh CLI (Windows):** PATH에 미등록 시 전체 경로 사용 — `"/c/Program Files/GitHub CLI/gh.exe"`
+- **Vercel:** https://sports-bracket.vercel.app
 
 ## 개발 명령어
 
@@ -57,9 +57,13 @@ Next.js 14 App Router 기반. 데이터베이스 없이 **Google Sheets를 유�
 
 ### 데이터 레이어 핵심 규칙
 
-- `[대진표]` 시트 컬럼 범위: **A:J** (`bracketId`, `sport`, `schoolLevel`, `bracketType`, `bracket_data`, `createdAt`, `imageUrl`, `eventDate`, `eventTime`, `venue`). A:G → A:J로 확장됨.
-- `[대진표]` 시트의 `bracket_data` 열(E) — 브라켓 구조(팀 배정·다음 라운드 진출) JSON. 경기 결과 입력 후 `updateBracketData()`로 갱신됩니다.
-- `[경기결과]` 시트 — 점수·승패의 원본 감사 레코드. bracket_data 재구성 시 이 시트를 기준으로 합니다.
+**[참가신청] 시트 — `A2:J`**: A=submissionId, B=submittedAt, C=schoolLevel, D=schoolName, E=sport, F=teacherName, G=teacherEmail, H=teamCount, I=applicationDocUrl, J=docConfirmed
+
+**[대진표] 시트 — `A2:J`**: A=bracketId, B=sport, C=schoolLevel, D=bracketType, E=bracket_data(JSON), F=createdAt, G=imageUrl, H=eventDate, I=eventTime, J=venue
+
+**[경기결과] 시트** — 점수·승패의 원본 감사 레코드. bracket_data 재구성 시 이 시트를 기준으로 합니다.
+
+- `bracket_data`(E열) JSON 안에 `roundSchedules` 배열도 저장됩니다 (별도 Sheets 컬럼 없음). 경기 결과 입력 및 라운드 일정 저장 모두 `updateBracketData()`로 갱신합니다.
 - 대진표 목록 조회는 `/api/brackets?sport=&level=` 쿼리 파라미터 방식. `/api/brackets/[id]`와 같은 레벨 dynamic segment 충돌을 피하기 위한 설계입니다.
 - 전체 시트를 읽어 서버에서 필터링하는 방식. 학교 수 200개 이하 규모에서는 성능 문제 없습니다.
 - `getBrackets()` — 빈 행 필터링, JSON.parse try/catch, `imageUrl || null` (`""` → null 정규화) 적용.
@@ -102,14 +106,14 @@ Google Apps Script가 `X-Sync-Secret` 헤더와 함께 호출합니다. NextAuth
 
 ### 대진 일정 API
 
-- `PATCH /api/brackets/[id]/schedule` — 날짜·시간·장소 수정. MANAGER **또는 ADMIN** 역할 필요. body: `{ eventDate?, eventTime?, venue? }`.
-- `GET /api/public/schedules` — 인증 불필요. `eventDate`가 설정된 브래킷의 `ScheduleItem[]` 반환(날짜순 정렬). `ScheduleItem` 타입은 route 파일에서 export됨 (`@/types` 미경유 — 아키텍처 상 개선 여지 있음).
+- `PATCH /api/brackets/[id]/schedule` — 대회 전체 일정(날짜·시간·장소). body: `{ eventDate?, eventTime?, venue? }`. Sheets H·I·J 열 직접 업데이트.
+- `PATCH /api/brackets/[id]/round-schedule` — 라운드별 날짜·장소 + 경기별 시작시간. body: `{ roundSchedules: RoundSchedule[] }`. bracket_data JSON 내부에 병합 저장.
+- `GET /api/public/schedules` — 인증 불필요. `eventDate`가 설정된 브래킷의 `ScheduleItem[]` 반환(날짜순 정렬). `ScheduleItem` 타입은 route 파일에서 export됨 (`@/types` 미경유).
+- `GET /api/manager/teams?sport=&level=` — MANAGER+ 전용. 참가신청 기반 `TeamEntry[]` 반환. 동일 학교 다중신청 시 teamCount 합산, teamNames 자동 생성(`학교명A/B/...`).
 
 ### Mutating API 보호 패턴
 
-상태 변경 API 라우트는 `lib/csrf.ts`의 `requireSessionAndOrigin()`을 호출해 Origin 헤더 + 세션을 동시에 검증합니다. `/api/sync/forms`와 `/api/public/*`는 예외입니다.
-
-> **알려진 미구현**: `requireSessionAndOrigin()`이 정의되어 있으나 현재 mutating 라우트에서 실제로 호출되지 않습니다.
+`lib/csrf.ts`에 `requireSessionAndOrigin()`(Origin 헤더 + 세션 동시 검증)이 정의되어 있으나 **현재 어떤 라우트에서도 호출되지 않습니다**. 각 라우트는 `getServerSession()`으로 역할만 검증합니다. `/api/sync/forms`는 `FORMS_SYNC_SECRET` 헤더로만 검증합니다.
 
 ### 관리자 데이터 초기화 (`DELETE /api/admin/reset`)
 
@@ -149,13 +153,17 @@ Tailwind 배경 유틸리티(`bg-white`, `bg-gray-*`)를 사용하지 않고 위
 `PublicSidebarLayout`은 세 영역으로 구성됩니다:
 - **데스크톱 사이드바** (`hidden md:flex w-56`): "전체 현황" + 종목별 항목 + 하단 `SidebarCalendar`
 - **모바일 탭 바** (`md:hidden sticky`): 가로 스크롤 탭
-- **메인 컨텐츠**: `selectedSport === null` → `OverviewPanel`(4-stat 카드 + 종목별 그리드), 종목 선택 → `SportDetailPanel`(학교급 필터 + `SchoolList` 아코디언 + 대진표 뷰어)
+- **메인 컨텐츠**: `activeSport === null` → `OverviewPanel`(4-stat 카드 + 종목별 그리드), 종목 선택 → `SportDetailPanel`(학교급 필터 + `SchoolList` 아코디언 + 대진표 뷰어)
 
 `SidebarCalendar`는 `/api/public/schedules`를 `useSWR(refreshInterval: 120_000)`으로 fetch해 월별 미니 캘린더에 종목 색상 점으로 일정을 표시하고, 날짜 클릭 시 해당 종목으로 이동합니다.
 
-`SchoolList`는 `/api/public/stats`의 `schools: SchoolEntry[]` 배열을 학교급별로 그룹화해 표시합니다. `SchoolEntry`는 PII(teacherEmail·teacherName) 미포함 공개 안전 타입입니다.
+`SchoolList`는 `/api/public/stats`의 `schools: SchoolEntry[]` 배열을 학교급별로 그룹화해 표시합니다. `SchoolEntry`는 PII(teacherEmail·teacherName) 미포함 공개 안전 타입입니다. `SportStat`, `SchoolEntry`, `ScheduleItem` 타입은 각 route 파일에서 export되며 `@/types`를 거치지 않습니다.
 
 > `src/components/public/PublicBracketPanel.tsx`는 현재 아무 곳에서도 import되지 않는 dead code입니다.
+
+### 대진표 생성 팀 선택 (`/manager/bracket/create`)
+
+종목·학교급 선택 시 `GET /api/manager/teams`를 `useEffect`로 호출해 참가신청 학교 목록을 자동 로드합니다. 학교별 checkbox(indeterminate 상태 지원)로 팀 단위 선택, "직접 입력" 토글로 textarea 수동 입력 전환 가능. 최종 팀 순서는 API 응답 순서를 유지합니다 (Set 이터레이션 순서 의존 금지).
 
 ### 참가신청 다중 종목 (`/teacher/upload`)
 
@@ -187,6 +195,8 @@ Tailwind 배경 유틸리티(`bg-white`, `bg-gray-*`)를 사용하지 않고 위
 | `SPORTS_LIST` | 종목 목록 (콤마 구분, 미설정 시 기본값) |
 | `DRIVE_SHARE_DOMAIN` | Drive 파일 공유 도메인 제한 (미설정 시 링크 공유) |
 | `NEXT_PUBLIC_IS_DEV` | `"true"` 설정 시 /login 역할 직접 선택 버튼 표시 (개발 전용) |
+
+`GOOGLE_PRIVATE_KEY`는 `\n`이 포함된 긴 문자열입니다. `sheets.ts`에서 `.replace(/\\n/g, "\n")`으로 실제 줄바꿈으로 변환합니다. Vercel에 추가할 때는 `\n`을 그대로 저장하세요 (실제 줄바꿈으로 변환하지 않음).
 
 ## E2E 테스트 구조
 
